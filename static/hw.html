@@ -202,6 +202,13 @@ tr.lockd{opacity:.55}
 @media (max-width:900px){.mast .bar .wrap{flex-wrap:wrap}.live{display:none}}
 .wl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
 @media (max-width:1380px){.live{display:none}}
+.ask{padding:16px 0}.askb{display:flex;gap:8px}.askb input{flex:1;min-width:0;background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:99px;padding:13px 18px;font:500 16px var(--display);outline:0}
+.askb input:focus{border-color:var(--accent)}.askb .btn{padding:0 22px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}.chips button{background:transparent;color:var(--ink);border:1px solid var(--line2);border-radius:99px;padding:6px 12px;font:500 13px var(--display);cursor:pointer}.chips button:hover{border-color:var(--accent);color:var(--accent)}
+.askr{margin-top:22px}.askr .hd{font:800 26px/1.2 var(--display);letter-spacing:-.01em;max-width:900px}.askr .sb{color:var(--muted);font-size:13px;margin:8px 0 16px}
+.askt{width:100%;border-collapse:collapse;font-size:13px}.askt th{text-align:left;font:700 11px var(--display);color:var(--muted);letter-spacing:.05em;text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
+.askt td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}.askt th{text-align:left}.askt td.n,.askt th.n{text-align:right;font-variant-numeric:tabular-nums}.askt.top tbody tr:first-child td{font-weight:700}
+.askw{overflow-x:auto}@media(max-width:760px){.askr .hd{font-size:21px}}
 .sv{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px 0}
 .svc{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
 .svc h3{margin:0;font:800 17px var(--display)}.svc .sz{font:700 12px var(--display);color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
@@ -584,7 +591,7 @@ function viewTrades(){
   return panel('Trade news',`<div class="ctl"><input id="tq" type="search" data-bind="trQ" placeholder="Search players or teams in trades" value="${esc(UI.trQ)}" aria-label="Search trades"><select id="tteam" data-bind="trTeam" aria-label="Team"><option value="all">All teams</option>${S.teamList.map(t=>`<option value="${t.tid}" ${String(t.tid)===UI.trTeam?'selected':''}>${esc(t.full)}</option>`).join('')}</select></div><div id="tlist"></div>`)}
 
 /* ============ shell ============ */
-const NAV=[['home','Home'],['scores','Scores'],['live','Live'],['odds','Odds'],['props','Best Props'],['adv','Advanced'],['dd','DailyDraft'],['save','Save'],['news','News'],['trades','Trades'],['standings','Standings'],['players','Players']];
+const NAV=[['home','Home'],['scores','Scores'],['live','Live'],['ask','Ask'],['odds','Odds'],['props','Best Props'],['adv','Advanced'],['dd','DailyDraft'],['save','Save'],['news','News'],['trades','Trades'],['standings','Standings'],['players','Players']];
 function navList(){return NAV}
 function renderChrome(){
   const h=(location.hash.slice(1)||'home').split('-')[0];
@@ -730,12 +737,26 @@ function bindSave(){const m=$('#svmsg');const say=t=>{if(m){m.textContent=t;setT
     try{const r=await fetch(url('/api/hw/savefile?level='+b.dataset.cp));const t=await r.text();const ok=await copy(t);b.textContent=ok?'Copied ('+Math.round(t.length/1024)+' KB)':'Copy failed, use Download'}catch(e){b.textContent='Copy failed, use Download'}
     setTimeout(()=>{b.textContent=o;b.disabled=false},2600)});
   const cp=$('#svcp');if(cp)cp.onclick=async()=>{say(await copy(SAVE_PROMPT)?'Prompt copied':'Copy failed')}}
+
+/* ---------- Ask: plain-English stat questions ---------- */
+const ASK_EX=['Who leads the league in points per game?','Most assists in a game','Who has the most 30 point games?','Best 3-point percentage','Which team has the best record?','Best defense in the league','Most triple-doubles','Most steals'];
+function viewAsk(){return`<div class="grid"><div class="c12">${panel('Ask','<div class="ask"><form class="askb" id="askf"><input id="askq" type="search" autocomplete="off" placeholder="Ask about your league: “Noel Fleming last 5 games”, “Knicks vs Lakers”, “most blocks”" value="'+esc(X.askq||'')+'"><button class="btn" type="submit">Ask</button></form><div class="chips" id="askc">'+ASK_EX.map(e=>`<button type="button" data-q="${esc(e)}">${esc(e)}</button>`).join('')+'</div><div class="askr" id="askr"></div></div>')}</div></div>`}
+function askCell(c){return Array.isArray(c)?`<a href="${esc(c[1])}">${esc(c[0])}</a>`:esc(c)}
+function askDraw(r){const el=$('#askr');if(!el)return;
+  const num=v=>typeof v==='string'&&/^[-+0-9.,%\/]+$/.test(v);
+  const tbl=r.rows&&r.rows.length?`<div class="askw"><table class="askt${['leaders','teams','games','best'].includes(r.kind)?' top':''}"><thead><tr>${r.cols.map((c,i)=>`<th class="${num((r.rows[0]||[])[i])?'n':''}">${askCell(c)}</th>`).join('')}</tr></thead><tbody>${r.rows.map(rw=>`<tr>${rw.map(c=>`<td class="${num(c)?'n':''}">${askCell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'';
+  el.innerHTML=`<div class="hd">${esc(r.headline)}</div>${r.sub?`<div class="sb">${esc(r.sub)}</div>`:''}${tbl}${r.chips&&r.chips.length?`<div class="chips">${r.chips.map(e=>`<button type="button" data-q="${esc(e)}">${esc(e)}</button>`).join('')}</div>`:''}`;
+  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>askGo(b.dataset.q))}
+async function askGo(q){q=(q||'').trim();if(!q)return;X.askq=q;const i=$('#askq');if(i)i.value=q;
+  const r=await j('/api/hw/ask?q='+encodeURIComponent(q));if(r.error){askDraw({headline:'Could not reach the game.',sub:r.error,cols:[],rows:[]});return}askDraw(r)}
+function bindAsk(){const f=$('#askf');if(!f)return;f.onsubmit=e=>{e.preventDefault();askGo($('#askq').value)};
+  $('#askc').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>askGo(b.dataset.q));if(X.askq)askGo(X.askq);else{const i=$('#askq');if(i)i.focus()}}
 X.view=async function(name,arg){
-  switch(name){case'live':return arg?viewLiveGame(arg):viewLiveList();case'odds':return viewOdds();case'props':return viewProps();case'adv':return viewAdv(arg);case'dd':return viewDD(arg);case'save':return viewSave();}
+  switch(name){case'live':return arg?viewLiveGame(arg):viewLiveList();case'odds':return viewOdds();case'props':return viewProps();case'adv':return viewAdv(arg);case'dd':return viewDD(arg);case'save':return viewSave();case'ask':return viewAsk();}
   return null};
 X.after=function(name,arg){
   if(name==='live'){if(arg)startGame(arg);else{X.onBoard=()=>{const e=$('#lgrid');if(e)paintList()}}}
-  else if(name==='odds')startOdds();else if(name==='props')startProps();else if(name==='adv')bindAdv();else if(name==='dd')startDD();else if(name==='save')bindSave();
+  else if(name==='odds')startOdds();else if(name==='props')startProps();else if(name==='adv')bindAdv();else if(name==='dd')startDD();else if(name==='save')bindSave();else if(name==='ask')bindAsk();
   else if(name==='home'||name===''){X.onBoard=b=>{const e=$('#homeLive');if(e&&b.active)e.querySelector('.lgrid')&&(e.querySelector('.lgrid').innerHTML=b.games.map(liveCard).join(''))}}
   else if(name==='player')advPlayer(+arg);else if(name==='team')advTeam(+arg)};
 
