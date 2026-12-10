@@ -22,7 +22,7 @@ class Player:
         s.ast36 = max(.2, lerp(R['pass'], .4, 11.0)); s.tov36 = max(.5, lerp(R['sec'], 4.4, .8))
         s.stl36 = max(.05, lerp(R['stl'], .2, 2.4)); s.blk36 = max(.0, lerp(R['blk'], 0, 5.0))
         s.orb36 = max(.1, lerp(R['orb'], .2, 4.2)); s.drb36 = max(.5, lerp(R['drb'], 1.5, 11.5))
-        s.fga36 = max(.5, T['fga36']); s.r3 = clamp(T['r3'], 0, .9); s.rim = clamp(T['rimsh'], .1, .9); s.ftr = max(.02, T['ftr'])
+        s.fga36 = max(.5, T['fga36']); s.r3 = clamp(T['r3'] * ((d.get('cal') or {}).get('r3c', 1.0)), 0, .9); s.rim = clamp(T['rimsh'], .1, .9); s.ftr = max(.02, T['ftr'])
         cal = d.get('cal') or {}
         s.cal = cal; s.ef = cal.get('ef', 0.0); s.fga36 *= cal.get('ug', 1.0); s.orb36 *= cal.get('rb', 1.0); s.drb36 *= cal.get('rb', 1.0)
         s.stl36 *= cal.get('sl', 1.0); s.blk36 *= cal.get('bk', 1.0); s.ag = cal.get('ag', 1.0); s.tv = cal.get('tv', 1.0)
