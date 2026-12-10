@@ -316,6 +316,9 @@ def handle(path, q, ctx):
     if p == 'odds': return odds(ctx)
     if p == 'props': return best_props(ctx)
     if p == 'adv': return adv_tables(ctx)
+    if p == 'ask':
+        from . import ask as _ask
+        return _ask.answer(ctx, q.get('q', ''))
     if p == 'save': return dict(text=snapshot(ctx, q.get('level') or 'full'), name=(ctx.get('name') or 'league'))
     return dict(error='unknown endpoint')
 
